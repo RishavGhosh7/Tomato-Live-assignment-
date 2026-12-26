@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tomato Live — Order Dispatch & Live Tracking</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #232d45;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #ff4d4f;
+      --accent-hover: #ff6b6d;
+      --green: #22c55e;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #0e1422;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .dot-live {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+    .header-links a {
+      color: var(--muted);
+      text-decoration: none;
+      margin-left: 16px;
+      font-size: 13px;
+    }
+    .header-links a:hover { color: var(--text); }
+    main {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: #1e293b; border: 1px solid var(--border); }
+    button.secondary:hover:not(:disabled) { background: #293548; }
+    button.green { background: #16a34a; }
+    button.green:hover:not(:disabled) { background: #15803d; }
+    button.blue { background: #2563eb; }
+    button.blue:hover:not(:disabled) { background: #1d4ed8; }
+    input, select {
+      background: #0d1321;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      flex: 1;
+      min-width: 120px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #1e293b;
+      color: var(--text);
+    }
+    .badge.PLACED { background: #334155; }
+    .badge.ACCEPTED { background: #1d4ed8; }
+    .badge.READY { background: #d97706; }
+    .badge.PICKED_UP { background: #7e22ce; }
+    .badge.DELIVERED { background: #15803d; }
+    .badge.CANCELLED { background: #b91c1c; }
+    .kv {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 6px 10px;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .kv .k { color: var(--muted); }
+    .kv .v { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+    canvas {
+      width: 100%;
+      height: 280px;
+      background: #080c15;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+    .log {
+      background: #080c15;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 170px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #a7f3d0;
+    }
+    .log-entry { margin-bottom: 4px; border-bottom: 1px dashed #1b2436; padding-bottom: 3px; }
+    .offer-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: #0d1321;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .support-box {
+      background: #0d1321;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      margin-top: 10px;
+      min-height: 70px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="dot-live"></div>
+      <span>Tomato Live</span>
+      <span class="badge" style="background:#1e293b;color:#93c5fd;">Backend + Live SSE Dashboard</span>
+    </div>
+    <div class="header-links">
+      <a href="/docs" target="_blank">OpenAPI /docs</a>
+      <a href="/health" target="_blank">/health</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Setup & Order Lifecycle -->
+    <section class="card">
+      <h2>
+        <span>1. Actors & Order Flow</span>
+        <span id="orderStatusBadge" class="badge">NO ORDER</span>
+      </h2>
+      <div class="row">
+        <button id="btnProvision" onclick="provisionActors()">1. Provision Actors (Eval Hook)</button>
+        <button id="btnPlaceOrder" class="blue" onclick="placeOrder()" disabled>2. Place Order</button>
+        <button id="btnPay" class="green" onclick="sendPaymentWebhook()" disabled>3. Pay (Signed Webhook)</button>
+      </div>
+      <div class="row">
+        <button id="btnAcceptOrder" class="secondary" onclick="setOrderStatus('ACCEPTED')" disabled>4. Restaurant Accept</button>
+        <button id="btnReadyOrder" class="secondary" onclick="setOrderStatus('READY')" disabled>5. Mark READY (Dispatch)</button>
+      </div>
+      <div class="kv">
+        <div class="k">Order ID</div><div class="v" id="orderIdVal">—</div>
+        <div class="k">Payment</div><div class="v" id="paymentVal">—</div>
+        <div class="k">Assigned Rider</div><div class="v" id="riderIdVal">—</div>
+        <div class="k">Live ETA</div><div class="v" id="etaVal">—</div>
+      </div>
+    </section>
+
+    <!-- 2. Live City Radar -->
+    <section class="card">
+      <h2>
+        <span>2. Live Dispatch Radar</span>
+        <button id="btnMoveRiders" class="secondary" onclick="toggleRiderMovement()" disabled>Start Rider Movement</button>
+      </h2>
+      <canvas id="radar" width="580" height="280"></canvas>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px;">
+        Legend: <span style="color:#f59e0b;">■ Restaurant</span> · <span style="color:#3b82f6;">● Customer Dropoff</span> · <span style="color:#22c55e;">▲ Riders (5s GPS pings)</span>
+      </div>
+    </section>
+
+    <!-- 3. Rider Offers & Fulfillment -->
+    <section class="card">
+      <h2>
+        <span>3. Rider Dispatch Offers & Delivery</span>
+        <span class="badge" id="offerCountBadge">0 pending</span>
+      </h2>
+      <div id="offersList" style="min-height:80px;margin-bottom:10px;">
+        <div style="color:var(--muted);font-size:13px;">Provision actors and mark an order READY to see live dispatch offers.</div>
+      </div>
+      <div class="row">
+        <button id="btnPickup" class="blue" onclick="riderStatus('PICKED_UP')" disabled>Rider: Pick Up</button>
+        <button id="btnDeliver" class="green" onclick="riderStatus('DELIVERED')" disabled>Rider: Deliver</button>
+      </div>
+    </section>
+
+    <!-- 4. Live SSE Stream -->
+    <section class="card">
+      <h2>
+        <span>4. Live Tracking Stream (SSE)</span>
+        <span class="badge" id="sseBadge">DISCONNECTED</span>
+      </h2>
+      <div class="log" id="sseLog"></div>
+    </section>
+
+    <!-- 5. Grounded AI Support -->
+    <section class="card" style="grid-column: 1 / -1;">
+      <h2>
+        <span>5. AI Support (Tool-Grounded)</span>
+        <span class="badge" id="delayBadge">Ops: —</span>
+      </h2>
+      <div class="row">
+        <input id="supportInput" type="text" value="Where is my order and why is it late?" placeholder="Ask about your order..." />
+        <button id="btnAskSupport" onclick="askSupport()" disabled>Ask Support</button>
+        <button class="secondary" onclick="quickAsk('Where is my order?')">Where is my order?</button>
+        <button class="secondary" onclick="quickAsk('Why is it late?')">Why is it late?</button>
+      </div>
+      <div class="support-box" id="supportOutput">
+        <span style="color:var(--muted);">Place an order first, then ask AI support. Answers are strictly grounded in PostgreSQL & Redis tool calls.</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CENTER = { lat: 12.9716, lng: 77.5946 };
+    const WEBHOOK_SECRET = 'whsec_aiopen_r2_test';
+
+    let state = {
+      actors: null,
+      order: null,
+      riderLocations: {},
+      dropoff: { lat: 12.9786, lng: 77.6026 },
+      sse: null,
+      moveTimer: null,
+      offerPollTimer: null,
+    };
+
+    function logSSE(type, data) {
+      const el = document.getElementById('sseLog');
+      const line = document.createElement('div');
+      line.className = 'log-entry';
+      line.textContent = `[${new Date().toLocaleTimeString()}] ${type}: ${JSON.stringify(data)}`;
+      el.prepend(line);
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function provisionActors() {
+      const data = await api('/api/eval/actors', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ riders: 3, restaurants: 1, customers: 1, near: CENTER, rider_capacity: 2 }),
+      });
+      state.actors = data;
+      state.actors.riders.forEach((r, idx) => {
+        state.riderLocations[r.id] = {
+          lat: CENTER.lat + (idx - 1) * 0.003,
+          lng: CENTER.lng + (idx - 1) * 0.003,
+        };
+      });
+      document.getElementById('btnPlaceOrder').disabled = false;
+      document.getElementById('btnMoveRiders').disabled = false;
+      if (!state.offerPollTimer) {
+        state.offerPollTimer = setInterval(pollOffers, 1000);
+      }
+      drawRadar();
+      logSSE('system', { provisioned: { riders: 3, restaurants: 1, customers: 1 } });
+    }
+
+    async function placeOrder() {
+      const cust = state.actors.customers[0];
+      const rest = state.actors.restaurants[0];
+      const order = await api('/api/orders', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${cust.token}`,
+          'idempotency-key': `ui-${Date.now()}`,
+        },
+        body: JSON.stringify({
+          restaurant_id: rest.id,
+          items: [{ name: 'Paneer Tikka Bowl', quantity: 1, price: 320 }],
+          total: 320,
+          dropoff: state.dropoff,
+        }),
+      });
+      state.order = order;
+      updateOrderUI(order);
+      document.getElementById('btnPay').disabled = false;
+      document.getElementById('btnAskSupport').disabled = false;
+      connectSSE(order.id, cust.token);
+      drawRadar();
+    }
+
+    async function hmacSha256Hex(secret, message) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+      return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function sendPaymentWebhook() {
+      const body = { id: `ui_evt_${Date.now()}`, type: 'payment.succeeded', data: { order_id: state.order.id, amount: state.order.total } };
+      const raw = JSON.stringify(body);
+      const t = Math.floor(Date.now() / 1000);
+      const v1 = await hmacSha256Hex(WEBHOOK_SECRET, `${t}.${raw}`);
+      await api('/api/payments/webhook', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-signature': `t=${t},v1=${v1}` },
+        body: raw,
+      });
+      document.getElementById('paymentVal').textContent = 'SUCCEEDED';
+      document.getElementById('btnAcceptOrder').disabled = false;
+      logSSE('payment', { status: 'SUCCEEDED', order_id: state.order.id });
+    }
+
+    async function setOrderStatus(status) {
+      const rest = state.actors.restaurants[0];
+      const updated = await api(`/api/orders/${state.order.id}/status`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${rest.token}` },
+        body: JSON.stringify({ status }),
+      });
+      state.order = updated;
+      updateOrderUI(updated);
+      if (status === 'ACCEPTED') document.getElementById('btnReadyOrder').disabled = false;
+    }
+
+    async function pollOffers() {
+      if (!state.actors) return;
+      const container = document.getElementById('offersList');
+      let allOffers = [];
+      for (const r of state.actors.riders) {
+        try {
+          const data = await api(`/api/riders/${r.id}/offers`, {
+            headers: { authorization: `Bearer ${r.token}` },
+          });
+          for (const o of data.offers) allOffers.push({ ...o, rider: r });
+        } catch {}
+      }
+      document.getElementById('offerCountBadge').textContent = `${allOffers.length} pending`;
+      if (allOffers.length === 0) {
+        container.innerHTML = '<div style="color:var(--muted);font-size:13px;">No pending offers right now.</div>';
+        return;
+      }
+      container.innerHTML = '';
+      for (const o of allOffers) {
+        const div = document.createElement('div');
+        div.className = 'offer-item';
+        div.innerHTML = `<span>Offer <b>${o.offer_id.slice(0, 8)}</b> → Rider <b>${o.rider.id.slice(0, 8)}</b></span>`;
+        const btn = document.createElement('button');
+        btn.className = 'green';
+        btn.textContent = 'Accept Offer';
+        btn.onclick = () => acceptOffer(o.rider, o.offer_id);
+        div.appendChild(btn);
+        container.appendChild(div);
+      }
+    }
+
+    async function acceptOffer(rider, offerId) {
+      await api(`/api/riders/${rider.id}/offers/${offerId}/accept`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${rider.token}` },
+      });
+      state.order.rider_id = rider.id;
+      document.getElementById('riderIdVal').textContent = rider.id;
+      document.getElementById('btnPickup').disabled = false;
+      pollOffers();
+    }
+
+    async function riderStatus(status) {
+      const rider = state.actors.riders.find((r) => r.id === state.order.rider_id);
+      if (!rider) return;
+      const updated = await api(`/api/orders/${state.order.id}/status`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${rider.token}` },
+        body: JSON.stringify({ status }),
+      });
+      state.order = updated;
+      updateOrderUI(updated);
+      if (status === 'PICKED_UP') document.getElementById('btnDeliver').disabled = false;
+    }
+
+    function connectSSE(orderId, token) {
+      if (state.sse) state.sse.close();
+      const es = new EventSource(`/api/orders/${orderId}/track?token=${encodeURIComponent(token)}`);
+      state.sse = es;
+      document.getElementById('sseBadge').textContent = 'CONNECTED';
+      document.getElementById('sseBadge').style.background = '#15803d';
+
+      const handleEvt = (name) => (e) => {
+        const payload = JSON.parse(e.data);
+        logSSE(name, payload);
+        if (payload.status) {
+          const b = document.getElementById('orderStatusBadge');
+          b.textContent = payload.status;
+          b.className = `badge ${payload.status}`;
+        }
+        if (payload.rider_id) document.getElementById('riderIdVal').textContent = payload.rider_id;
+        if (payload.eta_seconds != null) {
+          document.getElementById('etaVal').textContent = `${payload.eta_seconds}s (~${Math.max(1, Math.round(payload.eta_seconds / 60))} min)`;
+        }
+        if (payload.location && payload.rider_id) {
+          state.riderLocations[payload.rider_id] = payload.location;
+          drawRadar();
+        }
+      };
+
+      ['snapshot', 'order_status', 'rider_assigned', 'location_update'].forEach((evt) => {
+        es.addEventListener(evt, handleEvt(evt));
+      });
+      es.onerror = () => {
+        document.getElementById('sseBadge').textContent = 'RECONNECTING';
+        document.getElementById('sseBadge').style.background = '#d97706';
+      };
+    }
+
+    function toggleRiderMovement() {
+      const btn = document.getElementById('btnMoveRiders');
+      if (state.moveTimer) {
+        clearInterval(state.moveTimer);
+        state.moveTimer = null;
+        btn.textContent = 'Start Rider Movement';
+        return;
+      }
+      btn.textContent = 'Stop Rider Movement';
+      const tick = async () => {
+        if (!state.actors) return;
+        for (const r of state.actors.riders) {
+          const loc = state.riderLocations[r.id];
+          if (state.order && state.order.rider_id === r.id) {
+            const target = state.order.status === 'PICKED_UP' ? state.dropoff : CENTER;
+            loc.lat += (target.lat - loc.lat) * 0.25;
+            loc.lng += (target.lng - loc.lng) * 0.25;
+          } else {
+            loc.lat += (Math.random() - 0.5) * 0.0008;
+            loc.lng += (Math.random() - 0.5) * 0.0008;
+          }
+          await fetch(`/api/riders/${r.id}/location`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: `Bearer ${r.token}` },
+            body: JSON.stringify({ lat: loc.lat, lng: loc.lng, speed: 28 }),
+          }).catch(() => {});
+        }
+        drawRadar();
+      };
+      tick();
+      state.moveTimer = setInterval(tick, 2000);
+    }
+
+    function updateOrderUI(order) {
+      document.getElementById('orderIdVal').textContent = order.id;
+      document.getElementById('paymentVal').textContent = order.payment_status;
+      document.getElementById('riderIdVal').textContent = order.rider_id || '—';
+      const b = document.getElementById('orderStatusBadge');
+      b.textContent = order.status;
+      b.className = `badge ${order.status}`;
+    }
+
+    async function askSupport() {
+      if (!state.order) return;
+      const q = document.getElementById('supportInput').value.trim();
+      const cust = state.actors.customers[0];
+      const res = await api('/api/support/ask', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${cust.token}` },
+        body: JSON.stringify({ order_id: state.order.id, question: q }),
+      });
+      document.getElementById('delayBadge').textContent = `Ops: ${res.delay_classification}`;
+      document.getElementById('supportOutput').innerHTML = `
+        <div><b>Answer (${res.model}):</b> ${res.answer}</div>
+        <div style="margin-top:6px;color:var(--muted);font-size:12px;">Grounded Data: ${JSON.stringify(res.grounded_data)}</div>
+      `;
+    }
+
+    function quickAsk(q) {
+      document.getElementById('supportInput').value = q;
+      if (!document.getElementById('btnAskSupport').disabled) askSupport();
+    }
+
+    function drawRadar() {
+      const canvas = document.getElementById('radar');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Grid
+      ctx.strokeStyle = '#141d30';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = 0; y < canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      const toXY = (lat, lng) => ({
+        x: canvas.width / 2 + (lng - CENTER.lng) * 18000,
+        y: canvas.height / 2 - (lat - CENTER.lat) * 18000,
+      });
+
+      // Restaurant
+      const restXY = toXY(CENTER.lat, CENTER.lng);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(restXY.x - 6, restXY.y - 6, 12, 12);
+
+      // Dropoff
+      const dropXY = toXY(state.dropoff.lat, state.dropoff.lng);
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath();
+      ctx.arc(dropXY.x, dropXY.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Riders
+      for (const [id, loc] of Object.entries(state.riderLocations)) {
+        const xy = toXY(loc.lat, loc.lng);
+        const isAssigned = state.order && state.order.rider_id === id;
+        ctx.fillStyle = isAssigned ? '#22c55e' : '#64748b';
+        ctx.beginPath();
+        ctx.moveTo(xy.x, xy.y - 8);
+        ctx.lineTo(xy.x - 7, xy.y + 6);
+        ctx.lineTo(xy.x + 7, xy.y + 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    drawRadar();
+  </script>
+</body>
+</html>
